@@ -6,7 +6,7 @@ Web de apuntes de primer curso de DAW con seis pestañas arriba:
 - **Sistemas informáticos:** numeración, hardware, redes, sistemas operativos, virtualización, Windows y Linux.
 - **Lenguajes de marcas:** XML bien formado, espacios de nombres, DTD, esquemas XML, y los fundamentos de HTML y CSS.
 - **Bases de datos:** modelo E-R, modelo relacional, SQL (DDL, vistas, SELECT, funciones, operadores de conjunto, JOIN y consultas de resumen) en Oracle.
-- **Proyecto Criaturas:** el proyecto de clase «Batalla de Criaturas» en Java, semanas 1 a 3, con teoría, diagramas y retos.
+- **Proyecto Criaturas:** el proyecto de clase «Batalla de Criaturas» en Java, semanas 1 a 4, con teoría, diagramas y retos.
 - **Recomendaciones:** fuera de temario. Cómo crear un buen perfil de GitHub, qué publicar y qué no, y recursos gratuitos o baratos (cursos, herramientas para estudiantes, formación pública, certificaciones) para un perfil junior.
 
 Cada tema trae un resumen, la teoría del curso, enunciados de ejercicios y las soluciones del profe cuando existen. Donde el curso no da solución, hay una **solución propuesta** (marcada como tal), comprobada ejecutándola.
@@ -27,4 +27,4 @@ Es un único archivo, `index.html`, sin dependencias: ábrelo con doble clic en 
 
 ## Estado del proyecto
 
-Esta web se irá actualizando según avance el curso: se añadirán los temas, ejemplos y ejercicios nuevos a medida que se vean en clase. Ahora mismo cubre las Unidades 1 y 2 de Programación, los Bloques 1 y 2 de Sistemas informáticos, la Unidad 1 de Lenguajes de marcas más HTML y CSS, los temas de Bases de datos hasta las consultas de resumen, y las semanas 1 a 3 del proyecto de criaturas. Está pendiente la semana 4 del proyecto y los ejercicios de HTML y CSS.
+Esta web se irá actualizando según avance el curso: se añadirán los temas, ejemplos y ejercicios nuevos a medida que se vean en clase. Ahora mismo cubre las Unidades 1 y 2 de Programación, los Bloques 1 y 2 de Sistemas informáticos, la Unidad 1 de Lenguajes de marcas más HTML y CSS, los temas de Bases de datos hasta las consultas de resumen, y las 4 semanas del proyecto de criaturas. Están pendientes los ejercicios de HTML y CSS.
