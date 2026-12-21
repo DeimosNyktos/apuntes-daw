@@ -17,7 +17,7 @@ Además, casi cada tema acaba con una **autoevaluación**: tests de 4 opciones q
 
 Está en **castellano y catalán**: el botón «Català / Castellano» de arriba cambia el idioma de la página. Algunos textos largos (como el tutorial de XHTML y CSS) y los comentarios dentro del código siguen en castellano.
 
-Es un único archivo, `index.html`, sin dependencias: ábrelo con doble clic en el navegador.
+Todo el contenido está en `index.html`: ábrelo con doble clic en el navegador. Desde la web en vivo se puede instalar en el móvil como app (PWA) y consultar sin conexión (`manifest.webmanifest`, `sw.js` e iconos).
 
 ## Contenido y créditos
 
