@@ -41350,7 +41350,7 @@ WHERE D.DEPARTAMENT_ID = ANY
                                                     (SELECT MAX(E2.SALARI)
                                                     FROM EMPLEAT E2) );
 
-32</div></details><h3 class="sub" data-ca="Exercicis">Ejercicios</h3><div class="stack"><details class="act"><summary><b>Subconsultas (I)</b><span class="tag t-ejercicio" data-ca="exercici">ejercicio</span><span class="tag t-gen" data-ca="solució proposada">solución propuesta</span></summary><div class="stack"><h4 data-ca="Enunciat &lt;small&gt;(original en català/castellà)&lt;/small&gt;">Enunciado <small>(original en catalán/castellano)</small></h4><div class="stmt">EXERCICI SUBCONSULTES (I)
+32</div></details><h3 class="sub" data-ca="Exercicis">Ejercicios</h3><div class="stack"><details class="act"><summary><b>Subconsultas (I)</b><span class="tag t-ejercicio" data-ca="exercici">ejercicio</span><span class="tag t-sol" data-ca="solució profe">solución profe</span></summary><div class="stack"><h4 data-ca="Enunciat &lt;small&gt;(original en català/castellà)&lt;/small&gt;">Enunciado <small>(original en catalán/castellano)</small></h4><div class="stmt">EXERCICI SUBCONSULTES (I)
 Per lliurar la pràctica lliureu un fitxer SQL amb cada enunciat comentat i sota la consulta SQL.
 NOTA: NO ES POT FER SERVIR JOIN A CAP DE LES SOLUCIONS
 Subconsultes a la clàusula WHERE:
@@ -41367,7 +41367,130 @@ Soluciona l'enunciat de dues formes:
 8. Mostrar el nom, localitat i província de tots els clients que tinguin un límit de credit inferior al limit de crèdit mitjà de tots els clients i que hagin estat gestionats pel venedor ROSA MARTIN (no té segon cognom).
 9. Mostrar el nom, provincia i limit de crèdit dels clients que no siguin de la província de Barcelona però que tinguin el limit de crèdit major que algun dels clients de la província de Barcelona.
 10. Mostrar el nom, provincia i limit de crèdit dels clients  que no siguin de la província de Barcelona però que tinguin el limit de crèdit igual al d'algun client de la província de Barcelona.
-11. Mostrar el nom, provincia i limit de crèdit dels clients que tinguin el limit de crèdit major que el de tots els clients de la província de Valencia.</div><h4 data-ca="Solució proposada &lt;small&gt;(generada amb IA, no és del professor)&lt;/small&gt;">Solución propuesta <small>(generada con IA, no es del profe)</small></h4><p class="gen-note" data-ca="Solucions proposades per mi (el professor encara no ha publicat la solució): les he executades i comprovades, però no són del professor.">Soluciones propuestas por mí (el profe todavía no ha publicado la solución): las he ejecutado y comprobado, pero no son del profe.</p><div class="file"><div class="fn">ExerciciSubconsultesI.sql (cada enunciat comentat i sota la consulta, sense JOIN)</div><pre class="code" data-l="sql"><code>/* 1. NIF i nom dels clients de la mateixa província que «COPYSTERIA ROCA» (aquest no ha de sortir). */
+11. Mostrar el nom, provincia i limit de crèdit dels clients que tinguin el limit de crèdit major que el de tots els clients de la província de Valencia.</div><h4 data-ca="Solució del professor">Solución del profe</h4><div class="file"><div class="fn">Exercici_Subconsultes_I_SOL_V5.sql</div><pre class="code" data-l="sql"><code>--1. Mostrar el NIF i el nom dels clients que es trobin a la mateixa província
+--que el client "COPYSTERIA ROCA" (aquest últim no ha de sortir)
+SELECT C1.NOM , C1.DIRECCIO 
+FROM CLIENT  C1
+WHERE PROVINCIA = (SELECT C2.PROVINCIA 
+                        FROM CLIENT C2
+                        WHERE UPPER(C2.NOM) = 'COPYSTERIA ROCA')
+    AND UPPER(C1.NOM) != 'COPYSTERIA ROCA';                  
+
+--2. Mostrar el nom i el preu de tots els productes amb un estoc superior 
+--al producte "MESA MODELO UNION". Els resultats s'han de mostrar ordenats per
+--preu, de més a menys.
+SELECT P1.NOM, P1.PREU 
+FROM PRODUCTE P1
+WHERE P1.ESTOC_DISPONIBLE &gt; (SELECT P2.ESTOC_DISPONIBLE
+                       FROM PRODUCTE P2
+                       WHERE UPPER(P2.NOM) = 'MESA MODELO UNION')
+ORDER BY P1.PREU DESC;
+
+--3. Mostrar el nom i l'adreça dels clients amb un limit de credit menor que 
+--el client "INDUSTRIAS LACTEAS S.A."
+SELECT C1.NOM , C1.DIRECCIO 
+FROM CLIENT C1
+WHERE C1.LIMIT_CREDIT &lt; (SELECT C2.LIMIT_CREDIT 
+                        FROM CLIENT C2
+                        WHERE UPPER(C2.NOM) = 'INDUSTRIAS LACTEAS S.A.');
+
+--4. Mostrar el nom, telefon i limit de credit dels clients que tinguin un límit
+--de credit superior al límit de crèdit mitjà de tots els clients. Els resultats s'han
+--de mostrar ordenats pel límit de crèdit, de més a menys
+SELECT C1.NOM, C1.TELEFON, C1.LIMIT_CREDIT 
+FROM CLIENT C1
+WHERE C1.LIMIT_CREDIT &gt; (SELECT AVG(C2.LIMIT_CREDIT)
+                        FROM CLIENT C2)
+ORDER BY C1.LIMIT_CREDIT DESC;
+
+--5. Mostrar el nom i el límit de crèdit del client amb el límit de crèdit més petit.
+--Soluciona l'enunciat de dues formes:
+--  - Amb FETCH FIRST 1 ROWS ONLY
+--  - Amb subconsulta
+SELECT NOM, LIMIT_CREDIT
+FROM CLIENT
+ORDER BY LIMIT_CREDIT ASC
+FETCH FIRST 1 ROWS ONLY;
+
+SELECT C1.NOM, C1.LIMIT_CREDIT
+FROM CLIENT C1
+WHERE C1.LIMIT_CREDIT = (SELECT MIN(C2.LIMIT_CREDIT)
+                        FROM CLIENT C2);
+
+--6. Mostrar totes les dades de la primera factura que vam enviar al client, sense utilitzar
+--FETCH FIRST.
+
+      SELECT * 
+      FROM FACTURA F1
+      WHERE F1.DATA_ENVIAMENT = (SELECT MIN(F2.DATA_ENVIAMENT)
+                            FROM FACTURA F2);
+                            
+--7. Mostrar el NIF i el nom de tots els clients gestionats pel venedor  
+--ROSA MARTIN (no té segon cognom)
+SELECT CLIENT_NIF, NOM 
+FROM CLIENT 
+WHERE VENEDOR_ID = (SELECT EMPLEAT_ID 
+                       FROM EMPLEAT 
+                       WHERE NOM='ROSA' AND COGNOM1 = 'MARTIN' AND COGNOM2 IS NULL);
+
+
+
+--8. Mostrar el nom, localitat i província de tots els clients que tinguin un
+--límit de credit inferior al limit de crèdit mitjà de tots els clients i que
+--hagin estat gestionats pel venedor ROSA MARTIN (no té segon cognom).
+SELECT C1.NOM, C1.LOCALITAT, C1.PROVINCIA 
+FROM CLIENT C1
+WHERE C1.LIMIT_CREDIT &lt; (SELECT AVG(C2.LIMIT_CREDIT)
+                        FROM CLIENT C2 )
+AND C1.VENEDOR_ID = (SELECT EMPLEAT_ID 
+                       FROM EMPLEAT 
+                       WHERE NOM='ROSA' AND COGNOM1 = 'MARTIN' AND COGNOM2 IS NULL);
+--
+-- MULTIFILA
+--
+--9. Mostrar el nom, provincia i limit de crèdit dels clients que no siguin de
+--la província de Barcelona però que tinguin el limit de crèdit major que algun 
+--dels clients de la província de Barcelona.
+SELECT C1.NOM, C1.PROVINCIA , C1.LIMIT_CREDIT
+FROM CLIENT C1
+WHERE C1.LIMIT_CREDIT &gt; ANY (SELECT C2.LIMIT_CREDIT 
+                            FROM CLIENT C2
+                            WHERE INITCAP(C2.PROVINCIA) = 'Barcelona')
+AND INITCAP(C1.PROVINCIA) != 'Barcelona';
+
+--10. Mostrar el nom, provincia i limit de crèdit dels clients  que no siguin de
+--la província de Barcelona però que tinguin el limit de crèdit igual a un 
+--límit de crèdit d'algun client de la província de Barcelona.
+SELECT C1.NOM, C1.PROVINCIA , C1.LIMIT_CREDIT
+FROM CLIENT C1
+WHERE C1.LIMIT_CREDIT = ANY (SELECT C2.LIMIT_CREDIT 
+                        FROM CLIENT C2
+                        WHERE INITCAP(C2.PROVINCIA) = 'Barcelona')
+AND INITCAP(C1.PROVINCIA) != 'Barcelona';
+-----------------------------------------------
+SELECT C1.NOM, C1.PROVINCIA , C1.LIMIT_CREDIT
+FROM CLIENT C1
+WHERE C1.LIMIT_CREDIT IN (SELECT C2.LIMIT_CREDIT 
+                        FROM CLIENT C2
+                         WHERE INITCAP(C2.PROVINCIA) = 'Barcelona')
+AND INITCAP(C1.PROVINCIA) != 'Barcelona';
+--------
+
+
+--11. Mostrar el nom, provincia i limit de crèdit dels clients que tinguin
+--el limit de crèdit major que el de tots els clients de la província de Valencia.
+SELECT C1.NOM, C1.PROVINCIA , C1.LIMIT_CREDIT
+FROM CLIENT C1 
+WHERE C1.LIMIT_CREDIT &gt; ALL (SELECT C2.LIMIT_CREDIT 
+                 FROM CLIENT C2
+                 WHERE INITCAP(C2.PROVINCIA) = 'Valencia');
+                 
+
+ SELECT C1.NOM, C1.PROVINCIA , C1.LIMIT_CREDIT
+FROM CLIENT C1
+WHERE C1.LIMIT_CREDIT &gt; (SELECT MAX(C2.LIMIT_CREDIT )
+                 FROM CLIENT C2
+                 WHERE INITCAP(C2.PROVINCIA) = 'Valencia');</code></pre></div><h4 data-ca="Solució proposada &lt;small&gt;(generada amb IA, no és del professor)&lt;/small&gt;">Solución propuesta <small>(generada con IA, no es del profe)</small></h4><p class="gen-note" data-ca="Solucions proposades per mi, anteriors a la del professor: serveixen per comparar.">Soluciones propuestas por mí, anteriores a la del profe: sirven para comparar.</p><div class="file"><div class="fn">ExerciciSubconsultesI.sql (cada enunciat comentat i sota la consulta, sense JOIN)</div><pre class="code" data-l="sql"><code>/* 1. NIF i nom dels clients de la mateixa província que «COPYSTERIA ROCA» (aquest no ha de sortir). */
 SELECT client_nif, nom
 FROM client
 WHERE provincia = (SELECT provincia FROM client WHERE nom = 'COPYSTERIA ROCA')
@@ -41434,7 +41557,219 @@ WHERE provincia &lt;&gt; 'BARCELONA'
 /* 11. Clients amb un límit major que el de tots els clients de València. */
 SELECT nom, provincia, limit_credit
 FROM client
-WHERE limit_credit &gt; ALL (SELECT limit_credit FROM client WHERE provincia = 'VALENCIA');</code></pre></div><div class="file"><p data-ca="Executat amb les dades de &lt;code&gt;BD_EMPRESA.SQL&lt;/code&gt; en una emulació d&#x27;Oracle sobre SQLite. &lt;code&gt;ANY&lt;/code&gt; i &lt;code&gt;ALL&lt;/code&gt; no existeixen a SQLite, així que per comprovar-les es va executar el seu equivalent (&lt;code&gt;&amp;gt; ANY&lt;/code&gt; = major que el mínim, &lt;code&gt;= ANY&lt;/code&gt; = &lt;code&gt;IN&lt;/code&gt;, &lt;code&gt;&amp;gt; ALL&lt;/code&gt; = major que el màxim); el que veus a dalt és la forma Oracle, que no s&#x27;ha executat en Oracle real. Files de cada consulta:">Ejecutado con los datos de <code>BD_EMPRESA.SQL</code> en una emulación de Oracle sobre SQLite. <code>ANY</code> y <code>ALL</code> no existen en SQLite, así que para comprobarlas se ejecutó su equivalente (<code>&gt; ANY</code> = mayor que el mínimo, <code>= ANY</code> = <code>IN</code>, <code>&gt; ALL</code> = mayor que el máximo); lo que ves arriba es la forma Oracle, que no se ha ejecutado en Oracle real. Filas de cada consulta:</p><div class="tbl"><table><tr><th data-ca="Enunciat">Enunciado</th><th data-ca="Files amb BD_EMPRESA">Filas con BD_EMPRESA</th></tr><tr><td>1. NIF i nom dels clients de la mateixa província que «COPYSTERIA ROCA» (aquest no ha de sortir).</td><td>3</td></tr><tr><td>2. Nom i preu dels productes amb més estoc que «MESA MODELO UNION», de més a menys preu.</td><td>5</td></tr><tr><td>3. Nom i adreça dels clients amb límit de crèdit menor que el de «INDUSTRIAS LACTEAS S.A.».</td><td>3</td></tr><tr><td>4. Nom, telèfon i límit de crèdit dels clients per sobre del límit mitjà, de més a menys límit.</td><td>5</td></tr><tr><td>5a. Client amb el límit de crèdit més petit (amb FETCH FIRST).</td><td>1</td></tr><tr><td>5b. El mateix amb subconsulta.</td><td>3</td></tr><tr><td>6. Dades de la primera factura enviada, sense FETCH FIRST.</td><td>1</td></tr><tr><td>7. NIF i nom dels clients gestionats pel venedor ROSA MARTIN (sense segon cognom).</td><td>3</td></tr><tr><td>8. Nom, localitat i província dels clients amb límit inferior a la mitjana i gestionats per ROSA MARTIN.</td><td>2</td></tr><tr><td>9. Clients que no són de Barcelona i tenen un límit major que algun client de Barcelona.</td><td>4</td></tr><tr><td>10. Clients que no són de Barcelona i tenen un límit igual al d'algun client de Barcelona.</td><td>3</td></tr><tr><td>11. Clients amb un límit major que el de tots els clients de València.</td><td>3</td></tr></table></div><p data-ca="Al 5 les dues formes &lt;b&gt;no&lt;/b&gt; donen el mateix: a &lt;code&gt;BD_EMPRESA&lt;/code&gt; hi ha &lt;b&gt;3 clients empatats&lt;/b&gt; amb el límit més petit (500000). &lt;code&gt;FETCH FIRST 1 ROWS ONLY&lt;/code&gt; en retorna només un (quin, no està garantit) i la subconsulta en retorna tres. Per a «el client amb el límit més petit», la subconsulta és més completa. Al 6, &lt;code&gt;MIN(data_enviament)&lt;/code&gt; ignora els &lt;code&gt;NULL&lt;/code&gt; (hi ha factures encara sense enviar). Al 8 el segon cognom de ROSA MARTIN és &lt;code&gt;NULL&lt;/code&gt;, per això es comprova amb &lt;code&gt;IS NULL&lt;/code&gt;.">En el 5 las dos formas <b>no</b> dan lo mismo: en <code>BD_EMPRESA</code> hay <b>3 clientes empatados</b> con el límite más pequeño (500000). <code>FETCH FIRST 1 ROWS ONLY</code> devuelve solo uno (cuál, no está garantizado) y la subconsulta devuelve los tres. Para «el cliente con el límite más pequeño», la subconsulta es más completa. En el 6, <code>MIN(data_enviament)</code> ignora los <code>NULL</code> (hay facturas todavía sin enviar). En el 8 el segundo cognom de ROSA MARTIN es <code>NULL</code>, por eso se comprueba con <code>IS NULL</code>.</p></div></div></details></div><details class="quiz"><summary><b data-ca="Autoavaluació">Autoevaluación</b><span class="tag t-quiz" data-ca="5 preguntes">5 preguntas</span></summary><div class="stack"><div class="qz" data-a="2"><p class="qt" data-ca="&lt;b&gt;1.&lt;/b&gt; Què passa si una subconsulta feta servir amb &lt;code&gt;=&lt;/code&gt; al &lt;code&gt;WHERE&lt;/code&gt; retorna més d&#x27;una fila?"><b>1.</b> ¿Qué pasa si una subconsulta usada con <code>=</code> en el <code>WHERE</code> devuelve más de una fila?</p><div class="opts"><button type="button" class="opt" data-ca="&lt;span class=&quot;ltr&quot;&gt;A&lt;/span&gt; &lt;span&gt;Retorna totes les files sense més&lt;/span&gt;"><span class="ltr">A</span> <span>Devuelve todas las filas sin más</span></button><button type="button" class="opt" data-ca="&lt;span class=&quot;ltr&quot;&gt;B&lt;/span&gt; &lt;span&gt;Compara només amb la primera fila&lt;/span&gt;"><span class="ltr">B</span> <span>Compara solo con la primera fila</span></button><button type="button" class="opt" data-ca="&lt;span class=&quot;ltr&quot;&gt;C&lt;/span&gt; &lt;span&gt;Oracle dona error: cal fer servir &lt;code&gt;IN&lt;/code&gt;, &lt;code&gt;ANY&lt;/code&gt; o &lt;code&gt;ALL&lt;/code&gt;&lt;/span&gt;"><span class="ltr">C</span> <span>Oracle da error: hay que usar <code>IN</code>, <code>ANY</code> o <code>ALL</code></span></button><button type="button" class="opt" data-ca="&lt;span class=&quot;ltr&quot;&gt;D&lt;/span&gt; &lt;span&gt;Compara amb la mitjana&lt;/span&gt;"><span class="ltr">D</span> <span>Compara con la media</span></button></div><p class="why" hidden data-ca="Amb un operador d&#x27;una sola fila (&lt;code&gt;=&lt;/code&gt;, &lt;code&gt;&amp;lt;&lt;/code&gt;, &lt;code&gt;&amp;gt;&lt;/code&gt;…) la subconsulta ha de retornar una fila i una columna.">Con un operador de una sola fila (<code>=</code>, <code>&lt;</code>, <code>&gt;</code>…) la subconsulta debe devolver una fila y una columna.</p></div><div class="qz" data-a="1"><p class="qt"><b>2.</b> <code>limit_credit &gt; ALL (SELECT limit_credit FROM client WHERE provincia = 'VALENCIA')</code> equivale a…</p><div class="opts"><button type="button" class="opt" data-ca="&lt;span class=&quot;ltr&quot;&gt;A&lt;/span&gt; &lt;span&gt;Major que la mitjana de València&lt;/span&gt;"><span class="ltr">A</span> <span>Mayor que la media de Valencia</span></button><button type="button" class="opt" data-ca="&lt;span class=&quot;ltr&quot;&gt;B&lt;/span&gt; &lt;span&gt;Major que el màxim dels límits de València&lt;/span&gt;"><span class="ltr">B</span> <span>Mayor que el máximo de los límites de Valencia</span></button><button type="button" class="opt" data-ca="&lt;span class=&quot;ltr&quot;&gt;C&lt;/span&gt; &lt;span&gt;Major que el mínim dels límits de València&lt;/span&gt;"><span class="ltr">C</span> <span>Mayor que el mínimo de los límites de Valencia</span></button><button type="button" class="opt" data-ca="&lt;span class=&quot;ltr&quot;&gt;D&lt;/span&gt; &lt;span&gt;Igual a algun dels límits de València&lt;/span&gt;"><span class="ltr">D</span> <span>Igual a alguno de los límites de Valencia</span></button></div><p class="why" hidden data-ca="&lt;code&gt;&amp;gt; ANY&lt;/code&gt; és major que el mínim i &lt;code&gt;&amp;gt; ALL&lt;/code&gt; és major que el màxim."><code>&gt; ANY</code> es mayor que el mínimo y <code>&gt; ALL</code> es mayor que el máximo.</p></div><div class="qz" data-a="2"><p class="qt" data-ca="&lt;b&gt;3.&lt;/b&gt; Quina consulta retorna els clients que &lt;b&gt;no&lt;/b&gt; tenen cap factura?"><b>3.</b> ¿Qué consulta devuelve los clientes que <b>no</b> tienen ninguna factura?</p><div class="opts"><button type="button" class="opt"><span class="ltr">A</span> <span><code>WHERE EXISTS (SELECT 1 FROM client)</code></span></button><button type="button" class="opt"><span class="ltr">B</span> <span><code>WHERE client_id = (SELECT client_id FROM factura)</code></span></button><button type="button" class="opt"><span class="ltr">C</span> <span><code>WHERE NOT EXISTS (SELECT 1 FROM factura f WHERE f.client_id = c.client_id)</code></span></button><button type="button" class="opt"><span class="ltr">D</span> <span><code>WHERE client_id IN (SELECT client_id FROM factura)</code></span></button></div><p class="why" hidden data-ca="És una subconsulta correlacionada: fa servir &lt;code&gt;c.client_id&lt;/code&gt; de la consulta de fora.">Es una subconsulta correlacionada: usa <code>c.client_id</code> de la consulta de fuera.</p></div><div class="qz" data-a="1"><p class="qt" data-ca="&lt;b&gt;4.&lt;/b&gt; Per què convé fer servir &lt;code&gt;NOT EXISTS&lt;/code&gt; en lloc de &lt;code&gt;NOT IN&lt;/code&gt; si la subconsulta pot retornar &lt;code&gt;NULL&lt;/code&gt;?"><b>4.</b> ¿Por qué conviene usar <code>NOT EXISTS</code> en lugar de <code>NOT IN</code> si la subconsulta puede devolver <code>NULL</code>?</p><div class="opts"><button type="button" class="opt" data-ca="&lt;span class=&quot;ltr&quot;&gt;A&lt;/span&gt; &lt;span&gt;Perquè &lt;code&gt;NOT EXISTS&lt;/code&gt; permet diverses columnes&lt;/span&gt;"><span class="ltr">A</span> <span>Porque <code>NOT EXISTS</code> permite varias columnas</span></button><button type="button" class="opt" data-ca="&lt;span class=&quot;ltr&quot;&gt;B&lt;/span&gt; &lt;span&gt;Perquè si la llista de &lt;code&gt;NOT IN&lt;/code&gt; té un &lt;code&gt;NULL&lt;/code&gt;, no surt cap fila&lt;/span&gt;"><span class="ltr">B</span> <span>Porque si la lista de <code>NOT IN</code> tiene un <code>NULL</code>, no sale ninguna fila</span></button><button type="button" class="opt" data-ca="&lt;span class=&quot;ltr&quot;&gt;C&lt;/span&gt; &lt;span&gt;Perquè &lt;code&gt;NOT IN&lt;/code&gt; és més lent sempre&lt;/span&gt;"><span class="ltr">C</span> <span>Porque <code>NOT IN</code> es más lento siempre</span></button><button type="button" class="opt" data-ca="&lt;span class=&quot;ltr&quot;&gt;D&lt;/span&gt; &lt;span&gt;Perquè &lt;code&gt;NOT IN&lt;/code&gt; no existeix a Oracle&lt;/span&gt;"><span class="ltr">D</span> <span>Porque <code>NOT IN</code> no existe en Oracle</span></button></div><p class="why" hidden data-ca="Comparar amb &lt;code&gt;NULL&lt;/code&gt; dona «desconegut», i &lt;code&gt;NOT IN&lt;/code&gt; passa a no ser cert per a cap fila.">Comparar con <code>NULL</code> da «desconocido», y <code>NOT IN</code> pasa a no ser verdadero para ninguna fila.</p></div><div class="qz" data-a="1"><p class="qt" data-ca="&lt;b&gt;5.&lt;/b&gt; Una subconsulta al &lt;code&gt;FROM&lt;/code&gt; necessita…"><b>5.</b> Una subconsulta en el <code>FROM</code> necesita…</p><div class="opts"><button type="button" class="opt"><span class="ltr">A</span> <span>Un <code>GROUP BY</code> obligatorio</span></button><button type="button" class="opt" data-ca="&lt;span class=&quot;ltr&quot;&gt;B&lt;/span&gt; &lt;span&gt;Un àlies, perquè actua com una taula temporal&lt;/span&gt;"><span class="ltr">B</span> <span>Un alias, porque actúa como una tabla temporal</span></button><button type="button" class="opt" data-ca="&lt;span class=&quot;ltr&quot;&gt;C&lt;/span&gt; &lt;span&gt;Retornar una sola fila&lt;/span&gt;"><span class="ltr">C</span> <span>Devolver una sola fila</span></button><button type="button" class="opt"><span class="ltr">D</span> <span>Ser correlacionada</span></button></div><p class="why" hidden data-ca="S&#x27;escriu &lt;code&gt;FROM (SELECT …) p&lt;/code&gt; i es fan servir les seves columnes com a &lt;code&gt;p.columna&lt;/code&gt;.">Se escribe <code>FROM (SELECT …) p</code> y se usan sus columnas como <code>p.columna</code>.</p></div><p class="score" aria-live="polite"></p><button type="button" class="qreset" hidden>Repetir el test</button></div></details></div></section><section id="bd-errata"><header><span class="eyebrow" data-ca="Annex">Anexo</span><h2 data-ca="Errates del material original">Erratas del material original</h2></header><div class="stack"><p data-ca="Errors que he trobat en revisar el material. Si copies el codi tal qual i no et funciona, mira aquí:">Fallos que he encontrado al revisar el material. Si copias el código tal cual y no te funciona, mira aquí:</p><div class="tbl"><table><tr><th data-ca="On">Dónde</th><th data-ca="Error">Fallo</th><th data-ca="Correcte">Correcto</th></tr><tr><td data-ca="Teoria DDL, exemple de &lt;code&gt;departament&lt;/code&gt; amb &lt;code&gt;IDENTITY&lt;/code&gt;">Teoría DDL, ejemplo de <code>departament</code> con <code>IDENTITY</code></td><td><code>PRIMARY KEY (deptament_id)</code></td><td><code>PRIMARY KEY (departament_id)</code></td></tr><tr><td data-ca="Teoria DDL, &lt;code&gt;INSERT&lt;/code&gt; d&#x27;exemple">Teoría DDL, <code>INSERT</code> de ejemplo</td><td data-ca="Fa servir &lt;code&gt;depart&lt;/code&gt;, &lt;code&gt;dnombre&lt;/code&gt; i &lt;code&gt;loc&lt;/code&gt;, que no existeixen a la taula creada">Usa <code>depart</code>, <code>dnombre</code> y <code>loc</code>, que no existen en la tabla creada</td><td data-ca="Fa servir &lt;code&gt;departament&lt;/code&gt;, &lt;code&gt;nom&lt;/code&gt; i &lt;code&gt;localitat&lt;/code&gt;">Usa <code>departament</code>, <code>nom</code> y <code>localitat</code></td></tr><tr><td data-ca="Teoria de funcions">Teoría de funciones</td><td><code>MONTHS_BETWEN</code></td><td><code>MONTHS_BETWEEN</code></td></tr><tr><td data-ca="Teoria d&#x27;operadors de conjunt">Teoría de operadores de conjunto</td><td data-ca="L&#x27;exemple d&#x27;&lt;code&gt;ORDER BY&lt;/code&gt; fa servir la columna &lt;code&gt;ANY_CRITICA&lt;/code&gt;, que no existeix a l&#x27;script de les taules">El ejemplo de <code>ORDER BY</code> usa la columna <code>ANY_CRITICA</code>, que no existe en el script de las tablas</td><td data-ca="Les dues taules tenen &lt;code&gt;ANY_ESTRENA&lt;/code&gt;">Las dos tablas tienen <code>ANY_ESTRENA</code></td></tr><tr><td data-ca="Solució del professor d&#x27;operadors de conjunt, exercici 3">Solución del profe de operadores de conjunto, ejercicio 3</td><td data-ca="&lt;code&gt;DEPARTAMENT MINUS CLIENT&lt;/code&gt; dona les localitats amb departaments i sense clients (BILBAO), però l&#x27;enunciat demana localitats amb &lt;b&gt;clients&lt;/b&gt; i sense departaments"><code>DEPARTAMENT MINUS CLIENT</code> da las localidades con departamentos y sin clientes (BILBAO), pero el enunciado pide localidades con <b>clientes</b> y sin departamentos</td><td data-ca="&lt;code&gt;CLIENT MINUS DEPARTAMENT&lt;/code&gt; (l&#x27;ordre importa a &lt;code&gt;MINUS&lt;/code&gt;)"><code>CLIENT MINUS DEPARTAMENT</code> (el orden importa en <code>MINUS</code>)</td></tr><tr><td data-ca="Solució del professor de consultes de resum, exercici 11">Solución del profe de consultas de resumen, ejercicio 11</td><td data-ca="La segona consulta fa servir &lt;code&gt;TO_DATE(MES, &#x27;MM&#x27;)&lt;/code&gt; per ordenar, però &lt;code&gt;MES&lt;/code&gt; és el nom del mes, no un número: no es pot convertir (no l&#x27;he pogut executar a Oracle). La primera consulta sí que serveix">La segunda consulta usa <code>TO_DATE(MES, 'MM')</code> para ordenar, pero <code>MES</code> es el nombre del mes, no un número: no se puede convertir (no lo he podido ejecutar en Oracle). La primera consulta sí sirve</td><td data-ca="Ordena amb &lt;code&gt;TO_CHAR(F.DATA_FACTURA, &#x27;MM&#x27;)&lt;/code&gt;, com la primera">Ordena con <code>TO_CHAR(F.DATA_FACTURA, 'MM')</code>, como la primera</td></tr><tr><td data-ca="Teoria de consultes de resum">Teoría de consultas de resumen</td><td data-ca="Diu &lt;code&gt;DEPT_NO&lt;/code&gt; i «GROUP BT»">Dice <code>DEPT_NO</code> y «GROUP BT»</td><td data-ca="&lt;code&gt;DEPARTAMENT_ID&lt;/code&gt; i «GROUP BY»"><code>DEPARTAMENT_ID</code> y «GROUP BY»</td></tr><tr><td data-ca="Teoria de transformació E-R">Teoría de transformación E-R</td><td><code>Tasca(emplea_idt, …)</code></td><td><code>Tasca(empleat_id, …)</code></td></tr></table></div></div></section><section id="bd-fpm"><header><span class="eyebrow" data-ca="Annex">Anexo</span><h2 data-ca="Full de presentació del mòdul">Hoja de presentación del módulo</h2></header><div class="stack"><p data-ca="Resultats d&#x27;aprenentatge, hores i dates previstes.">Resultados de aprendizaje, horas y fechas previstas.</p><details class="src"><summary data-ca="Full de presentació · Bases de dades &lt;small&gt;(text íntegre del curs)&lt;/small&gt;">Hoja de presentación · Bases de datos <small>(texto íntegro del curso)</small></summary><div class="stmt">Generalitat de Catalunya
+WHERE limit_credit &gt; ALL (SELECT limit_credit FROM client WHERE provincia = 'VALENCIA');</code></pre></div><div class="file"><p data-ca="Executat amb les dades de &lt;code&gt;BD_EMPRESA.SQL&lt;/code&gt; en una emulació d&#x27;Oracle sobre SQLite. &lt;code&gt;ANY&lt;/code&gt; i &lt;code&gt;ALL&lt;/code&gt; no existeixen a SQLite, així que per comprovar-les es va executar el seu equivalent (&lt;code&gt;&amp;gt; ANY&lt;/code&gt; = major que el mínim, &lt;code&gt;= ANY&lt;/code&gt; = &lt;code&gt;IN&lt;/code&gt;, &lt;code&gt;&amp;gt; ALL&lt;/code&gt; = major que el màxim); el que veus a dalt és la forma Oracle, que no s&#x27;ha executat en Oracle real. Files de cada consulta:">Ejecutado con los datos de <code>BD_EMPRESA.SQL</code> en una emulación de Oracle sobre SQLite. <code>ANY</code> y <code>ALL</code> no existen en SQLite, así que para comprobarlas se ejecutó su equivalente (<code>&gt; ANY</code> = mayor que el mínimo, <code>= ANY</code> = <code>IN</code>, <code>&gt; ALL</code> = mayor que el máximo); lo que ves arriba es la forma Oracle, que no se ha ejecutado en Oracle real. Filas de cada consulta:</p><div class="tbl"><table><tr><th data-ca="Enunciat">Enunciado</th><th data-ca="Files amb BD_EMPRESA">Filas con BD_EMPRESA</th></tr><tr><td>1. NIF i nom dels clients de la mateixa província que «COPYSTERIA ROCA» (aquest no ha de sortir).</td><td>3</td></tr><tr><td>2. Nom i preu dels productes amb més estoc que «MESA MODELO UNION», de més a menys preu.</td><td>5</td></tr><tr><td>3. Nom i adreça dels clients amb límit de crèdit menor que el de «INDUSTRIAS LACTEAS S.A.».</td><td>3</td></tr><tr><td>4. Nom, telèfon i límit de crèdit dels clients per sobre del límit mitjà, de més a menys límit.</td><td>5</td></tr><tr><td>5a. Client amb el límit de crèdit més petit (amb FETCH FIRST).</td><td>1</td></tr><tr><td>5b. El mateix amb subconsulta.</td><td>3</td></tr><tr><td>6. Dades de la primera factura enviada, sense FETCH FIRST.</td><td>1</td></tr><tr><td>7. NIF i nom dels clients gestionats pel venedor ROSA MARTIN (sense segon cognom).</td><td>3</td></tr><tr><td>8. Nom, localitat i província dels clients amb límit inferior a la mitjana i gestionats per ROSA MARTIN.</td><td>2</td></tr><tr><td>9. Clients que no són de Barcelona i tenen un límit major que algun client de Barcelona.</td><td>4</td></tr><tr><td>10. Clients que no són de Barcelona i tenen un límit igual al d'algun client de Barcelona.</td><td>3</td></tr><tr><td>11. Clients amb un límit major que el de tots els clients de València.</td><td>3</td></tr></table></div><p data-ca="Al 5 les dues formes &lt;b&gt;no&lt;/b&gt; donen el mateix: a &lt;code&gt;BD_EMPRESA&lt;/code&gt; hi ha &lt;b&gt;3 clients empatats&lt;/b&gt; amb el límit més petit (500000). &lt;code&gt;FETCH FIRST 1 ROWS ONLY&lt;/code&gt; en retorna només un (quin, no està garantit) i la subconsulta en retorna tres. Per a «el client amb el límit més petit», la subconsulta és més completa. Al 6, &lt;code&gt;MIN(data_enviament)&lt;/code&gt; ignora els &lt;code&gt;NULL&lt;/code&gt; (hi ha factures encara sense enviar). Al 8 el segon cognom de ROSA MARTIN és &lt;code&gt;NULL&lt;/code&gt;, per això es comprova amb &lt;code&gt;IS NULL&lt;/code&gt;.">En el 5 las dos formas <b>no</b> dan lo mismo: en <code>BD_EMPRESA</code> hay <b>3 clientes empatados</b> con el límite más pequeño (500000). <code>FETCH FIRST 1 ROWS ONLY</code> devuelve solo uno (cuál, no está garantizado) y la subconsulta devuelve los tres. Para «el cliente con el límite más pequeño», la subconsulta es más completa. En el 6, <code>MIN(data_enviament)</code> ignora los <code>NULL</code> (hay facturas todavía sin enviar). En el 8 el segundo cognom de ROSA MARTIN es <code>NULL</code>, por eso se comprueba con <code>IS NULL</code>.</p></div></div></details><details class="act"><summary><b>Subconsultas (II)</b><span class="tag t-ejercicio" data-ca="exercici">ejercicio</span></summary><div class="stack"><h4 data-ca="Enunciat">Enunciado <small>(original en catalán)</small></h4><div class="stmt">EXERCICI SUBCONSULTES (II)
+Per lliurar la pràctica lliureu un fitxer SQL amb cada enunciat comentat i sota la consulta SQL.
+Subconsultes a la clàusula WHERE (MULTIFILA): 
+1. Mostrar el nom, província i límit de crèdit dels clients que tinguin el límit de crèdit menor que el de tots els clients de la província de Valencia. 
+2. Mostrar el nom, telèfon i localitat dels clients que visquin a localitats on 
+tenim departaments de la nostra empresa.
+3. Sense fer servir JOIN, mostra totes les dades dels productes que no s'han comprat mai.
+4. Sense fer servir JOIN, mostra totes les dades dels departaments que no tenen treballadors.
+5. Mostrar el codi, la data de la factura i el nom del client que la va fer, de la 
+factura (o factures, port haver més d’una) amb l’import total més petit. 
+No es pot utilitzar FETCH.                                                            
+Subconsultes a la clàusula SELECT: 
+6. No es pot fer servir JOIN. Mostrar arrodonit a dos decimals el % de clients gestionats pel venedor anomenat ROSA MARTIN (sense segon cognom) respecte al total de clients.
+ 7. Mostrar per cada client: el seu nom, el seu límit de crèdit i la diferència (arrodonida sense decimals) entre el seu límit de crèdit i el límit de crèdit promig de tots els clients.
+Subconsultes a la clàusula FROM: 
+8. Crear una consulta que mostri el nom del producte i la quantitat d'unitats venudes cada any. Ha de mostrar el nom del producte, l'any i la quantitat d'unitats venudes aquest any.
+A continuació, utilitzar la consulta anterior com taula derivada (al FROM) per crear una nova consulta.
+Aquesta nova consulta ha de demanar un valor numèric i mostrar el nom del producte i l'any, on d’un producte s'ha venut una quantitat d'unitats superior al valor numèric introduït.
+Subconsultes correlacionades: 
+9. Mostrar per cada producte el seu nom i la quantitat de clients que l'han comprat, ordenats de més clients a menys.
+No es pot fer servir JOIN a la taula PRODUCTES. 
+10. Mostrar el nom, cognoms i salari dels empleats que cobren un salari superior a la mitja que es cobra al seu ofici.
+11. Tenim la següent consulta:
+SELECT C.NOMBRE
+FROM CLIENTES C
+WHERE EXISTS ();
+Afegir dins els parentesis la subconsulta correlada necessària per tal que quan s’executi la consulta anterior, es mostrin els noms del clients que han fet alguna factura de més de 7 objectes (per exemple, si un client a una factura ha comprat 3 cadires i 5 taules, ha comprat en total 8 objectes i aquest client s'hauria de mostrar).</div><h4 data-ca="Solució del professor">Solución del profe</h4><div class="file"><div class="fn">Exercici_Subconsultes_II_SOL_V9.sql</div><pre class="code" data-l="sql"><code>-- Subconsultes a la clàusula SELECT (MULTIFILA): 
+--1. Mostrar el nom, provincia i limit de crèdit dels clients que tinguin
+--el limit de crèdit menor que el de tots els clients de la província de Valencia.
+SELECT NOM, PROVINCIA , LIMIT_CREDIT
+FROM CLIENT 
+WHERE LIMIT_CREDIT &lt; ALL (SELECT LIMIT_CREDIT
+                         FROM CLIENT
+                         WHERE INITCAP(PROVINCIA) = 'Valencia');
+                 
+--2. Mostrar el nom, telefon i localitat dels clients que visquin
+--a localitats on tenim departaments de la nostra empresa.
+
+SELECT NOM, TELEFON , LOCALITAT
+FROM CLIENT
+WHERE LOCALITAT IN (SELECT DISTINCT LOCALITAT
+                    FROM DEPARTAMENT);
+
+SELECT NOM, TELEFON , LOCALITAT
+FROM CLIENT
+WHERE LOCALITAT  = ANY (SELECT DISTINCT LOCALITAT
+                        FROM DEPARTAMENT);  
+                       
+-- 3. Sense fer servir JOIN, mostra totes les dades dels productes 
+--que no s'han comprat mai.
+   
+SELECT *
+   FROM PRODUCTE
+   WHERE PRODUCTE_ID NOT IN (SELECT DISTINCT PRODUCTE_ID FROM LINIA_FACTURA);
+   
+SELECT *
+   FROM PRODUCTE
+   WHERE PRODUCTE_ID &lt;&gt; ALL (SELECT DISTINCT PRODUCTE_ID FROM LINIA_FACTURA);
+   
+-- 4. Sense fer servir JOIN, mostra totes les dades dels departaments que no tenen 
+--treballadors.
+SELECT *
+FROM DEPARTAMENT 
+WHERE DEPARTAMENT_ID NOT IN (SELECT DISTINCT DEPARTAMENT_ID 
+                                FROM EMPLEAT
+                                WHERE DEPARTAMENT_ID IS NOT NULL);
+
+SELECT *
+FROM DEPARTAMENT 
+WHERE DEPARTAMENT_ID &lt;&gt; ALL (SELECT DISTINCT DEPARTAMENT_ID 
+                                FROM EMPLEAT
+                                WHERE DEPARTAMENT_ID IS NOT NULL);
+                         
+-- 5. Mostrar el codi, la data de la factura i el client que
+--la va fer, de la factura (o factures, pot haver més d'una) amb el import total més petit. 
+--No es pot utilitzar FETCH.                                                                                                                
+
+SELECT F.CODI_FACTURA, F.DATA_ENVIAMENT, C.NOM
+FROM LINIA_FACTURA LF
+JOIN FACTURA F ON LF.CODI_FACTURA = F.CODI_FACTURA
+JOIN CLIENT C ON F.CLIENT_ID = C.CLIENT_ID
+GROUP BY F.CODI_FACTURA, F.DATA_ENVIAMENT, C.NOM
+HAVING SUM(LF.QUANTITAT_UNITATS*LF.PREU_VENDA) = (SELECT MIN(SUM(LF.QUANTITAT_UNITATS*LF.PREU_VENDA)) TOTAL
+                                                  FROM LINIA_FACTURA LF
+                                                  GROUP BY LF.CODI_FACTURA); 
+---------------------------------------                        
+-- Subconsultes a la clàusula SELECT:
+---------------------------------------
+-- 6. No es pot fer servir JOIN. Mostrar arrodonit a dos decimals el % de clients gestionats pel vendedor
+--anomenat ROSA	MARTIN (sense segon cognom) respecte al total de clients.
+
+SELECT ROUND( 100*(SELECT COUNT(C.CLIENT_ID) 
+                    FROM CLIENT C
+                    WHERE C.VENEDOR_ID = (SELECT E.EMPLEAT_ID
+                                        FROM EMPLEAT E
+                                        WHERE E.NOM='ROSA' AND E.COGNOM1= 'MARTIN' AND E.COGNOM2 IS NULL)) 
+                / (SELECT COUNT(C.CLIENT_ID) 
+                   FROM CLIENT C) , 2 ) PERCENTATGE
+FROM DUAL;
+
+-- 7. Mostrar per cada client: el seu nom, el seu límit de crèdit i la diferència (arrodonida sense decimals)
+--entre el seu límit de credit i el límit de crèdit promig de tots els clientes.
+SELECT C1.NOM, C1.LIMIT_CREDIT,
+    ROUND(C1.LIMIT_CREDIT - (SELECT AVG(C2.LIMIT_CREDIT) ) FROM CLIENT C2) DIFERENCIA
+FROM CLIENT C1;
+---------------------------------------
+-- Subconsultes a la clàusula FROM:
+---------------------------------------
+
+--8. Crear una consulta que mostri el nom del producte i la quantitat d'unitats venudes cada any.
+--Ha de mostrar el nom del producte, l'any i la quantitat d'unitats venudes aquest any.
+--A continuació, utilitzar la consulta anterior com taula derivada (al FROM) per crear 
+--una nova consulta.
+--Aquesta nova consulta ha de demanar un valor numèric i mostrar el nom del producte
+--i l'any, on d'un producte s'ha venut una quantitat d'unitats superior al valor numèric introduït.
+
+
+SELECT P.NOM NOMBRE, TO_CHAR(F.DATA_FACTURA,'YYYY') AÑO, SUM(LF.QUANTITAT_UNITATS) TOTAL
+FROM LINIA_FACTURA LF
+JOIN FACTURA F ON (LF.CODI_FACTURA = F.CODI_FACTURA)
+JOIN PRODUCTE P ON (LF.PRODUCTE_ID = P.PRODUCTE_ID)
+GROUP BY P.NOM, TO_CHAR(F.DATA_FACTURA,'YYYY')
+ORDER BY P.NOM, TO_CHAR(F.DATA_FACTURA,'YYYY'); 
+
+
+
+
+SELECT NOMBRE, AÑO, TOTAL
+FROM (  SELECT P.NOM NOMBRE, TO_CHAR(F.DATA_FACTURA,'YYYY') AÑO, SUM(LF.QUANTITAT_UNITATS) TOTAL
+        FROM LINIA_FACTURA LF
+        JOIN FACTURA F ON (LF.CODI_FACTURA = F.CODI_FACTURA)
+        JOIN PRODUCTE P ON (LF.PRODUCTE_ID = P.PRODUCTE_ID)
+        GROUP BY P.NOM, TO_CHAR(F.DATA_FACTURA,'YYYY')
+        ORDER BY P.NOM, TO_CHAR(F.DATA_FACTURA,'YYYY')  )
+WHERE TOTAL &gt; &amp;VALOR;
+
+CREATE VIEW MI_VISTA AS 
+ SELECT P.NOM NOMBRE, TO_CHAR(F.DATA_FACTURA,'YYYY') AÑO, SUM(LF.QUANTITAT_UNITATS) TOTAL
+        FROM LINIA_FACTURA LF
+        JOIN FACTURA F ON (LF.CODI_FACTURA = F.CODI_FACTURA)
+        JOIN PRODUCTE P ON (LF.PRODUCTE_ID = P.PRODUCTE_ID)
+        GROUP BY P.NOM, TO_CHAR(F.DATA_FACTURA,'YYYY')
+        ORDER BY P.NOM, TO_CHAR(F.DATA_FACTURA,'YYYY')
+;
+
+
+SELECT NOMBRE, AÑO, TOTAL
+FROM MI_VISTA
+WHERE TOTAL &gt; 4;
+
+DROP VIEW MI_VISTA;
+---------------------------------------
+-- Subconsultes correlacionades:
+---------------------------------------
+--9. Mostrar per cada producte el seu nom i la quantitat de clients que
+--l'han comprat, ordenats de més clients a menys.
+--No es pot fer servir JOIN a la taula PRODUCTE. 
+SELECT P.NOM, (SELECT COUNT(DISTINCT F.CLIENT_ID)
+                        FROM LINIA_FACTURA LF
+                        JOIN FACTURA F ON (LF.CODI_FACTURA = F.CODI_FACTURA)
+                        WHERE LF.PRODUCTE_ID = P.PRODUCTE_ID) TOTAL
+FROM PRODUCTE P
+ORDER BY TOTAL DESC;
+
+SELECT P.NOM,  COUNT(DISTINCT F.CLIENT_ID) TOTAL
+FROM LINIA_FACTURA LF
+JOIN FACTURA F ON (LF.CODI_FACTURA = F.CODI_FACTURA)
+JOIN PRODUCTE P ON (LF.PRODUCTE_ID = P.PRODUCTE_ID)
+GROUP BY P.NOM
+ORDER BY TOTAL DESC;
+
+--10. Mostrar el nom, cognoms i salari dels empleats que cobren un salari
+--superior a la mitja que es cobra al seu ofici
+
+SELECT E1.NOM, E1.COGNOM1, E1.COGNOM2, E1.SALARI
+FROM EMPLEAT E1
+WHERE E1.SALARI &gt; (SELECT AVG(E2.SALARI)
+                    FROM EMPLEAT E2
+                    WHERE E2.OFICI = E1.OFICI);
+
+--11. Tenim la següent consulta:
+
+SELECT C.NOMBRE
+FROM CLIENTES C
+WHERE EXISTS ();
+
+--Afegir dins els parentesis la subconsulta correlada necessària per tal que 
+--quan s’executi la consulta anterior, es mostrin els noms del clients que han 
+--fet alguna factura de més de 7 objectes (per exemple, si un client a una 
+--factura ha comprat 3 cadires i 5 taules, ha comprat en total 8 objectes 
+--i aquest client s'hauria de mostrar).
+
+SELECT C.NOM
+FROM CLIENT C
+WHERE EXISTS (SELECT F.CODI_FACTURA
+                FROM LINIA_FACTURA LF
+                JOIN FACTURA F ON (LF.CODI_FACTURA = F.CODI_FACTURA)
+                WHERE F.CLIENT_ID = C.CLIENT_ID
+                GROUP BY F.CODI_FACTURA
+                HAVING SUM(LF.QUANTITAT_UNITATS) &gt; 7);
+
+                SELECT C.NOM
+                FROM LINIA_FACTURA LF
+                JOIN FACTURA F ON (LF.CODI_FACTURA = F.CODI_FACTURA)
+                JOIN CLIENT C ON (F.CLIENT_ID = C.CLIENT_ID)
+                WHERE F.CLIENT_ID = C.CLIENT_ID
+                GROUP BY F.CODI_FACTURA, C.NOM
+                HAVING SUM(LF.QUANTITAT_UNITATS) &gt; 7;
+
+SELECT P.NOM
+FROM PRODUCTE P
+WHERE  NOT EXIST  (SELECT PRODUCTE_ID 
+                    FROM LINIA_FACTURA LF);</code></pre></div><div class="tip"><span class="k" data-ca="Compte">Cuidado</span><span data-ca="Al fitxer del professor, la consulta 7 té un parèntesi de més després de &lt;code&gt;AVG(C2.LIMIT_CREDIT)&lt;/code&gt; i dóna error: treu-lo. L'última consulta (&lt;code&gt;NOT EXIST&lt;/code&gt;) no forma part de l'exercici i també falla: s'escriu &lt;code&gt;NOT EXISTS&lt;/code&gt;.">En el archivo del profe, la consulta 7 tiene un paréntesis de más después de <code>AVG(C2.LIMIT_CREDIT)</code> y da error: quítalo. La última consulta (<code>NOT EXIST</code>) no forma parte del ejercicio y también falla: se escribe <code>NOT EXISTS</code>.</span></div></div></details></div><details class="quiz"><summary><b data-ca="Autoavaluació">Autoevaluación</b><span class="tag t-quiz" data-ca="5 preguntes">5 preguntas</span></summary><div class="stack"><div class="qz" data-a="2"><p class="qt" data-ca="&lt;b&gt;1.&lt;/b&gt; Què passa si una subconsulta feta servir amb &lt;code&gt;=&lt;/code&gt; al &lt;code&gt;WHERE&lt;/code&gt; retorna més d&#x27;una fila?"><b>1.</b> ¿Qué pasa si una subconsulta usada con <code>=</code> en el <code>WHERE</code> devuelve más de una fila?</p><div class="opts"><button type="button" class="opt" data-ca="&lt;span class=&quot;ltr&quot;&gt;A&lt;/span&gt; &lt;span&gt;Retorna totes les files sense més&lt;/span&gt;"><span class="ltr">A</span> <span>Devuelve todas las filas sin más</span></button><button type="button" class="opt" data-ca="&lt;span class=&quot;ltr&quot;&gt;B&lt;/span&gt; &lt;span&gt;Compara només amb la primera fila&lt;/span&gt;"><span class="ltr">B</span> <span>Compara solo con la primera fila</span></button><button type="button" class="opt" data-ca="&lt;span class=&quot;ltr&quot;&gt;C&lt;/span&gt; &lt;span&gt;Oracle dona error: cal fer servir &lt;code&gt;IN&lt;/code&gt;, &lt;code&gt;ANY&lt;/code&gt; o &lt;code&gt;ALL&lt;/code&gt;&lt;/span&gt;"><span class="ltr">C</span> <span>Oracle da error: hay que usar <code>IN</code>, <code>ANY</code> o <code>ALL</code></span></button><button type="button" class="opt" data-ca="&lt;span class=&quot;ltr&quot;&gt;D&lt;/span&gt; &lt;span&gt;Compara amb la mitjana&lt;/span&gt;"><span class="ltr">D</span> <span>Compara con la media</span></button></div><p class="why" hidden data-ca="Amb un operador d&#x27;una sola fila (&lt;code&gt;=&lt;/code&gt;, &lt;code&gt;&amp;lt;&lt;/code&gt;, &lt;code&gt;&amp;gt;&lt;/code&gt;…) la subconsulta ha de retornar una fila i una columna.">Con un operador de una sola fila (<code>=</code>, <code>&lt;</code>, <code>&gt;</code>…) la subconsulta debe devolver una fila y una columna.</p></div><div class="qz" data-a="1"><p class="qt"><b>2.</b> <code>limit_credit &gt; ALL (SELECT limit_credit FROM client WHERE provincia = 'VALENCIA')</code> equivale a…</p><div class="opts"><button type="button" class="opt" data-ca="&lt;span class=&quot;ltr&quot;&gt;A&lt;/span&gt; &lt;span&gt;Major que la mitjana de València&lt;/span&gt;"><span class="ltr">A</span> <span>Mayor que la media de Valencia</span></button><button type="button" class="opt" data-ca="&lt;span class=&quot;ltr&quot;&gt;B&lt;/span&gt; &lt;span&gt;Major que el màxim dels límits de València&lt;/span&gt;"><span class="ltr">B</span> <span>Mayor que el máximo de los límites de Valencia</span></button><button type="button" class="opt" data-ca="&lt;span class=&quot;ltr&quot;&gt;C&lt;/span&gt; &lt;span&gt;Major que el mínim dels límits de València&lt;/span&gt;"><span class="ltr">C</span> <span>Mayor que el mínimo de los límites de Valencia</span></button><button type="button" class="opt" data-ca="&lt;span class=&quot;ltr&quot;&gt;D&lt;/span&gt; &lt;span&gt;Igual a algun dels límits de València&lt;/span&gt;"><span class="ltr">D</span> <span>Igual a alguno de los límites de Valencia</span></button></div><p class="why" hidden data-ca="&lt;code&gt;&amp;gt; ANY&lt;/code&gt; és major que el mínim i &lt;code&gt;&amp;gt; ALL&lt;/code&gt; és major que el màxim."><code>&gt; ANY</code> es mayor que el mínimo y <code>&gt; ALL</code> es mayor que el máximo.</p></div><div class="qz" data-a="2"><p class="qt" data-ca="&lt;b&gt;3.&lt;/b&gt; Quina consulta retorna els clients que &lt;b&gt;no&lt;/b&gt; tenen cap factura?"><b>3.</b> ¿Qué consulta devuelve los clientes que <b>no</b> tienen ninguna factura?</p><div class="opts"><button type="button" class="opt"><span class="ltr">A</span> <span><code>WHERE EXISTS (SELECT 1 FROM client)</code></span></button><button type="button" class="opt"><span class="ltr">B</span> <span><code>WHERE client_id = (SELECT client_id FROM factura)</code></span></button><button type="button" class="opt"><span class="ltr">C</span> <span><code>WHERE NOT EXISTS (SELECT 1 FROM factura f WHERE f.client_id = c.client_id)</code></span></button><button type="button" class="opt"><span class="ltr">D</span> <span><code>WHERE client_id IN (SELECT client_id FROM factura)</code></span></button></div><p class="why" hidden data-ca="És una subconsulta correlacionada: fa servir &lt;code&gt;c.client_id&lt;/code&gt; de la consulta de fora.">Es una subconsulta correlacionada: usa <code>c.client_id</code> de la consulta de fuera.</p></div><div class="qz" data-a="1"><p class="qt" data-ca="&lt;b&gt;4.&lt;/b&gt; Per què convé fer servir &lt;code&gt;NOT EXISTS&lt;/code&gt; en lloc de &lt;code&gt;NOT IN&lt;/code&gt; si la subconsulta pot retornar &lt;code&gt;NULL&lt;/code&gt;?"><b>4.</b> ¿Por qué conviene usar <code>NOT EXISTS</code> en lugar de <code>NOT IN</code> si la subconsulta puede devolver <code>NULL</code>?</p><div class="opts"><button type="button" class="opt" data-ca="&lt;span class=&quot;ltr&quot;&gt;A&lt;/span&gt; &lt;span&gt;Perquè &lt;code&gt;NOT EXISTS&lt;/code&gt; permet diverses columnes&lt;/span&gt;"><span class="ltr">A</span> <span>Porque <code>NOT EXISTS</code> permite varias columnas</span></button><button type="button" class="opt" data-ca="&lt;span class=&quot;ltr&quot;&gt;B&lt;/span&gt; &lt;span&gt;Perquè si la llista de &lt;code&gt;NOT IN&lt;/code&gt; té un &lt;code&gt;NULL&lt;/code&gt;, no surt cap fila&lt;/span&gt;"><span class="ltr">B</span> <span>Porque si la lista de <code>NOT IN</code> tiene un <code>NULL</code>, no sale ninguna fila</span></button><button type="button" class="opt" data-ca="&lt;span class=&quot;ltr&quot;&gt;C&lt;/span&gt; &lt;span&gt;Perquè &lt;code&gt;NOT IN&lt;/code&gt; és més lent sempre&lt;/span&gt;"><span class="ltr">C</span> <span>Porque <code>NOT IN</code> es más lento siempre</span></button><button type="button" class="opt" data-ca="&lt;span class=&quot;ltr&quot;&gt;D&lt;/span&gt; &lt;span&gt;Perquè &lt;code&gt;NOT IN&lt;/code&gt; no existeix a Oracle&lt;/span&gt;"><span class="ltr">D</span> <span>Porque <code>NOT IN</code> no existe en Oracle</span></button></div><p class="why" hidden data-ca="Comparar amb &lt;code&gt;NULL&lt;/code&gt; dona «desconegut», i &lt;code&gt;NOT IN&lt;/code&gt; passa a no ser cert per a cap fila.">Comparar con <code>NULL</code> da «desconocido», y <code>NOT IN</code> pasa a no ser verdadero para ninguna fila.</p></div><div class="qz" data-a="1"><p class="qt" data-ca="&lt;b&gt;5.&lt;/b&gt; Una subconsulta al &lt;code&gt;FROM&lt;/code&gt; necessita…"><b>5.</b> Una subconsulta en el <code>FROM</code> necesita…</p><div class="opts"><button type="button" class="opt"><span class="ltr">A</span> <span>Un <code>GROUP BY</code> obligatorio</span></button><button type="button" class="opt" data-ca="&lt;span class=&quot;ltr&quot;&gt;B&lt;/span&gt; &lt;span&gt;Un àlies, perquè actua com una taula temporal&lt;/span&gt;"><span class="ltr">B</span> <span>Un alias, porque actúa como una tabla temporal</span></button><button type="button" class="opt" data-ca="&lt;span class=&quot;ltr&quot;&gt;C&lt;/span&gt; &lt;span&gt;Retornar una sola fila&lt;/span&gt;"><span class="ltr">C</span> <span>Devolver una sola fila</span></button><button type="button" class="opt"><span class="ltr">D</span> <span>Ser correlacionada</span></button></div><p class="why" hidden data-ca="S&#x27;escriu &lt;code&gt;FROM (SELECT …) p&lt;/code&gt; i es fan servir les seves columnes com a &lt;code&gt;p.columna&lt;/code&gt;.">Se escribe <code>FROM (SELECT …) p</code> y se usan sus columnas como <code>p.columna</code>.</p></div><p class="score" aria-live="polite"></p><button type="button" class="qreset" hidden>Repetir el test</button></div></details></div></section><section id="bd-errata"><header><span class="eyebrow" data-ca="Annex">Anexo</span><h2 data-ca="Errates del material original">Erratas del material original</h2></header><div class="stack"><p data-ca="Errors que he trobat en revisar el material. Si copies el codi tal qual i no et funciona, mira aquí:">Fallos que he encontrado al revisar el material. Si copias el código tal cual y no te funciona, mira aquí:</p><div class="tbl"><table><tr><th data-ca="On">Dónde</th><th data-ca="Error">Fallo</th><th data-ca="Correcte">Correcto</th></tr><tr><td data-ca="Teoria DDL, exemple de &lt;code&gt;departament&lt;/code&gt; amb &lt;code&gt;IDENTITY&lt;/code&gt;">Teoría DDL, ejemplo de <code>departament</code> con <code>IDENTITY</code></td><td><code>PRIMARY KEY (deptament_id)</code></td><td><code>PRIMARY KEY (departament_id)</code></td></tr><tr><td data-ca="Teoria DDL, &lt;code&gt;INSERT&lt;/code&gt; d&#x27;exemple">Teoría DDL, <code>INSERT</code> de ejemplo</td><td data-ca="Fa servir &lt;code&gt;depart&lt;/code&gt;, &lt;code&gt;dnombre&lt;/code&gt; i &lt;code&gt;loc&lt;/code&gt;, que no existeixen a la taula creada">Usa <code>depart</code>, <code>dnombre</code> y <code>loc</code>, que no existen en la tabla creada</td><td data-ca="Fa servir &lt;code&gt;departament&lt;/code&gt;, &lt;code&gt;nom&lt;/code&gt; i &lt;code&gt;localitat&lt;/code&gt;">Usa <code>departament</code>, <code>nom</code> y <code>localitat</code></td></tr><tr><td data-ca="Teoria de funcions">Teoría de funciones</td><td><code>MONTHS_BETWEN</code></td><td><code>MONTHS_BETWEEN</code></td></tr><tr><td data-ca="Teoria d&#x27;operadors de conjunt">Teoría de operadores de conjunto</td><td data-ca="L&#x27;exemple d&#x27;&lt;code&gt;ORDER BY&lt;/code&gt; fa servir la columna &lt;code&gt;ANY_CRITICA&lt;/code&gt;, que no existeix a l&#x27;script de les taules">El ejemplo de <code>ORDER BY</code> usa la columna <code>ANY_CRITICA</code>, que no existe en el script de las tablas</td><td data-ca="Les dues taules tenen &lt;code&gt;ANY_ESTRENA&lt;/code&gt;">Las dos tablas tienen <code>ANY_ESTRENA</code></td></tr><tr><td data-ca="Solució del professor d&#x27;operadors de conjunt, exercici 3">Solución del profe de operadores de conjunto, ejercicio 3</td><td data-ca="&lt;code&gt;DEPARTAMENT MINUS CLIENT&lt;/code&gt; dona les localitats amb departaments i sense clients (BILBAO), però l&#x27;enunciat demana localitats amb &lt;b&gt;clients&lt;/b&gt; i sense departaments"><code>DEPARTAMENT MINUS CLIENT</code> da las localidades con departamentos y sin clientes (BILBAO), pero el enunciado pide localidades con <b>clientes</b> y sin departamentos</td><td data-ca="&lt;code&gt;CLIENT MINUS DEPARTAMENT&lt;/code&gt; (l&#x27;ordre importa a &lt;code&gt;MINUS&lt;/code&gt;)"><code>CLIENT MINUS DEPARTAMENT</code> (el orden importa en <code>MINUS</code>)</td></tr><tr><td data-ca="Solució del professor de consultes de resum, exercici 11">Solución del profe de consultas de resumen, ejercicio 11</td><td data-ca="La segona consulta fa servir &lt;code&gt;TO_DATE(MES, &#x27;MM&#x27;)&lt;/code&gt; per ordenar, però &lt;code&gt;MES&lt;/code&gt; és el nom del mes, no un número: no es pot convertir (no l&#x27;he pogut executar a Oracle). La primera consulta sí que serveix">La segunda consulta usa <code>TO_DATE(MES, 'MM')</code> para ordenar, pero <code>MES</code> es el nombre del mes, no un número: no se puede convertir (no lo he podido ejecutar en Oracle). La primera consulta sí sirve</td><td data-ca="Ordena amb &lt;code&gt;TO_CHAR(F.DATA_FACTURA, &#x27;MM&#x27;)&lt;/code&gt;, com la primera">Ordena con <code>TO_CHAR(F.DATA_FACTURA, 'MM')</code>, como la primera</td></tr><tr><td data-ca="Teoria de consultes de resum">Teoría de consultas de resumen</td><td data-ca="Diu &lt;code&gt;DEPT_NO&lt;/code&gt; i «GROUP BT»">Dice <code>DEPT_NO</code> y «GROUP BT»</td><td data-ca="&lt;code&gt;DEPARTAMENT_ID&lt;/code&gt; i «GROUP BY»"><code>DEPARTAMENT_ID</code> y «GROUP BY»</td></tr><tr><td data-ca="Teoria de transformació E-R">Teoría de transformación E-R</td><td><code>Tasca(emplea_idt, …)</code></td><td><code>Tasca(empleat_id, …)</code></td></tr></table></div></div></section><section id="bd-fpm"><header><span class="eyebrow" data-ca="Annex">Anexo</span><h2 data-ca="Full de presentació del mòdul">Hoja de presentación del módulo</h2></header><div class="stack"><p data-ca="Resultats d&#x27;aprenentatge, hores i dates previstes.">Resultados de aprendizaje, horas y fechas previstas.</p><details class="src"><summary data-ca="Full de presentació · Bases de dades &lt;small&gt;(text íntegre del curs)&lt;/small&gt;">Hoja de presentación · Bases de datos <small>(texto íntegro del curso)</small></summary><div class="stmt">Generalitat de Catalunya
 Departament d'Ensenyament
 INS La Ferreria
 Codi arxiu
@@ -44174,7 +44509,7 @@ nbproject/private/
     var k=kw.length?kw.join("|"):"(?!)";
     return new RegExp("("+com+")|(\"(?:\\\\.|[^\"\\\\\\n])*\"|'(?:\\\\.|[^'\\\\\\n])*')|\\b("+k+")\\b|\\b(\\d+(?:\\.\\d+)?[LlFfDd]?)\\b","g"+(ci?"i":""));
   }
-  var LANG={
+  var RX={
     java:mk(JAVA,0,"\\/\\/[^\\n]*|\\/\\*[\\s\\S]*?\\*\\/"),
     sql:mk(SQLK,1,"--[^\\n]*|\\/\\*[\\s\\S]*?\\*\\/"),
     sh:mk([],0,"#[^\\n]*"),
@@ -44182,7 +44517,7 @@ nbproject/private/
   };
   function esc(t){return t.replace(/&/g,"&amp;").replace(/</g,"&lt;")}
   document.querySelectorAll("pre.code").forEach(function(pre){
-    var l=pre.getAttribute("data-l")||"java",re=LANG[l];if(!re)return;
+    var l=pre.getAttribute("data-l")||"java",re=RX[l];if(!re)return;
     var el=pre.querySelector("code"),t=el.textContent,o="",i=0,m;re.lastIndex=0;
     while((m=re.exec(t))){
       if(!m[0]){re.lastIndex++;continue}
